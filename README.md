@@ -18,5 +18,6 @@ config/ classes/ includes/ api/ uploads/ assets/ + pages: index, register, login
 2. Admin statistics dashboard (Chart.js)
 3. Security extras (CSRF tokens, XSS escaping, login attempt limit, RBAC through Auth::guard())
 
-## Limitation to mention in your viva
-The login attempt limit is stored in the session, so a bot that discards cookies can bypass it. A real system would store attempts in the database keyed by IP/email.
+# HireHobe — Community Help & Care Platform
+
+HireHobe is an OOP PHP, MySQL, Bootstrap 5, and JavaScript (AJAX) web platform designed for local service marketplace and emergency aid routing.
