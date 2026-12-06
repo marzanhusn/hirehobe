@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-class Service {
+class Service { 
     private PDO $db;
 
     public function __construct(PDO $db) {
