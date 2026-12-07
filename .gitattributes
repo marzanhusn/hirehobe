@@ -1,0 +1,4 @@
+*.php linguist-language=PHP
+*.css linguist-language=CSS
+*.sql linguist-language=SQL
+uploads/* linguist-vendored
