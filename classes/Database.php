@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
-
-// Singleton PDO connection shared across all repository classes
 class Database {
     private static ?PDO $connection = null;
 
