@@ -8,7 +8,7 @@
 
 It solves a real neighbourhood problem: finding trusted, nearby help quickly without calling random numbers or waiting days for a platform response.
 
-Built as a final-year / course web-app project with **plain PHP (OOP) + MySQL + Bootstrap 5 + Fetch API**.
+Built as a final-year / course web-app project with **plain PHP (OOP) + MySQL + Bootstrap 5 + Fetch API + Google Identity Services**.
 
 ---
 
@@ -16,14 +16,14 @@ Built as a final-year / course web-app project with **plain PHP (OOP) + MySQL + 
 
 | Requirement | Status |
 |-------------|--------|
-| Signup / Login / Logout (hashed passwords) | ✅ |
+| Signup / Login / Logout (hashed passwords + Google Sign-In) | ✅ |
 | Profile (edit info + change password) | ✅ |
 | Protected pages (require_login) | ✅ |
 | Roles (seeker / helper / admin) | ✅ |
 | CRUD on main data (services, bookings, urgent requests) | ✅ |
 | Search + filter | ✅ |
 | Pagination | ✅ |
-| Fetch (Ajax) action with loading state | ✅ (toggle status, load booked slots) |
+| Fetch (Ajax) action with loading state | ✅ (toggle status, load booked slots, Google auth) |
 | File upload with type + size checks | ✅ (avatar, certification) |
 | CSRF tokens + login attempt limit | ✅ |
 | Friendly errors (no raw crashes) | ✅ |
@@ -31,7 +31,7 @@ Built as a final-year / course web-app project with **plain PHP (OOP) + MySQL + 
 | Responsive (Bootstrap 5) | ✅ |
 | Client-side form checks | ✅ |
 | Real business rule (no double-booking) | ✅ |
-| Admin dashboard with simple stats | ✅ |
+| Admin dashboard with simple stats & charts | ✅ |
 | Dark-mode ready CSS hooks | partial (theme can be extended) |
 
 ---
@@ -40,37 +40,34 @@ Built as a final-year / course web-app project with **plain PHP (OOP) + MySQL + 
 
 - **Backend:** PHP 8+ (strict types, OOP classes, PDO prepared statements)
 - **Database:** MySQL (7 tables)
-- **Frontend:** HTML, Bootstrap 5, vanilla JavaScript (Fetch)
+- **Authentication:** Session-based email/password (`password_hash`) + Google Identity Services (`google_auth.php`)
+- **Frontend:** HTML, Bootstrap 5, Chart.js (admin analytics), vanilla JavaScript (Fetch)
 - **No heavy framework** – easy for beginners to read every line
 
 ---
 
 ## Folder structure
-
-```
 hirehobe/
-├── config/config.php          # DB credentials + constants
-├── classes/                   # OOP models (Auth, Service, Booking, …)
-├── includes/                  # header, footer, helpers
+├── config/config.php          # DB credentials, Google Client ID + constants
+├── classes/                   # OOP models (Auth, Service, Booking, Review, …)
+├── includes/                  # header, footer, security & helpers
 ├── api/                       # JSON endpoints used by Fetch
-├── assets/css + js
-├── uploads/                   # avatars & certifications (gitignored files)
+├── assets/css + js            # styles & client-side interactions
+├── uploads/                   # avatars & certifications (.htaccess protected)
 ├── sql/schema.sql             # full schema + seed data
-├── index.php, login.php, …    # pages
-├── README.md, SETUP.md, AI_LOG.md
-```
-
+├── index.php, login.php, …    # pages (including google_auth.php)
+├── README.md, AI_LOG.md
 ---
 
 ## Quick setup (XAMPP)
 
-1. Copy the `hirehobe` folder into `htdocs`.
-2. Create a database and import `sql/schema.sql` (phpMyAdmin → Import).
-3. Open `config/config.php` and set `BASE_URL` if needed (default `/hirehobe`).
+1. Copy the `hirehobe` folder into `C:\xampp\htdocs\`.
+2. Create a database named `hirehobe` and import `sql/schema.sql` (phpMyAdmin → Import).
+3. Open `config/config.php` and verify `DB_NAME`, `BASE_URL` (default `/hirehobe`), and `GOOGLE_CLIENT_ID` if needed.
 4. Make sure `uploads/avatars` and `uploads/certifications` are writable.
 5. Visit `http://localhost/hirehobe/`.
 
-**Demo accounts** (password for all = `password`):
+### Demo accounts (password for all = `password`)
 
 | Email | Role |
 |-------|------|
@@ -79,7 +76,11 @@ hirehobe/
 | nadia@hirehobe.test | Helper (tutor) |
 | sara@hirehobe.test  | Seeker |
 
-See **SETUP.md** for more detail and a Docker alternative.
+### Google Sign-In / Sign-Up (optional)
+
+- Available on both `login.php` and `register.php` via Google Identity Services (`google_auth.php`).
+- Uses `GOOGLE_CLIENT_ID` configured in `config/config.php` (no client secret stored in the repository).
+- New Google users automatically inherit the role selected on `register.php` (`seeker` or `helper`), while standard email/password login works completely offline.
 
 ---
 
@@ -88,17 +89,19 @@ See **SETUP.md** for more detail and a Docker alternative.
 1. **No double-booking** – transaction + `FOR UPDATE` + three checks (service slot, helper slot, seeker slot).
 2. **Reviews only after completed bookings** – prevents fake ratings.
 3. **Rate-limited login** – 5 failures in 15 minutes lock the email/IP.
-4. **Real MIME check on uploads** – not just the browser-supplied type.
+4. **Real MIME check on uploads** – not just the browser-supplied type, plus `.htaccess` script execution blocking in `uploads/`.
+5. **Server-verified Google ID tokens** – `google_auth.php` validates CSRF, audience (`aud`), and verified email status before creating or linking an account.
 
 ---
 
 ## Advanced features implemented
 
-- File upload validation (MIME + size + random filename)
-- Admin statistics cards
-- CSRF on every form + JSON APIs
-- Login attempt limiting
-- Multiple roles beyond user/admin
+- Google Sign-In & Sign-Up integration (Google Identity Services)
+- File upload validation (MIME + size + random filename + `.htaccess` protection)
+- Admin statistics cards & Chart.js visual breakdowns
+- CSRF protection on every form & JSON API
+- Login attempt rate limiting
+- Multiple user roles (`seeker`, `helper`, `admin`)
 
 ---
 
