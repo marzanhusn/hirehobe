@@ -52,6 +52,7 @@ require_once __DIR__ . '/includes/header.php';
     <?php if ($error !== ''): ?>
       <div class="alert-box alert-danger" style="margin-bottom:16px" role="alert"><?= e($error) ?></div>
     <?php endif; ?>
+    <div id="google-err" class="alert-box alert-danger" style="display:none;margin-bottom:16px" role="alert"></div>
 
     <form method="post" data-validate novalidate>
       <?= csrf_field() ?>
@@ -93,6 +94,59 @@ require_once __DIR__ . '/includes/header.php';
       </div>
       <button class="btn block" type="submit">Sign up</button>
     </form>
+
+    <?php if (defined('GOOGLE_CLIENT_ID') && GOOGLE_CLIENT_ID !== ''): ?>
+      <div style="text-align:center;margin:16px 0 10px" class="muted sm">or sign up with</div>
+      <div style="display:flex;justify-content:center">
+        <div id="g_id_onload"
+             data-client_id="<?= e(GOOGLE_CLIENT_ID) ?>"
+             data-context="signup"
+             data-ux_mode="popup"
+             data-callback="handleGoogleAuth"
+             data-auto_prompt="false">
+        </div>
+        <div class="g_id_signin"
+             data-type="standard"
+             data-shape="rectangular"
+             data-theme="outline"
+             data-text="signup_with"
+             data-size="large"
+             data-logo_alignment="left">
+        </div>
+      </div>
+      <script src="https://accounts.google.com/gsi/client" async defer></script>
+      <script>
+        async function handleGoogleAuth(response) {
+          const errBox = document.getElementById('google-err');
+          errBox.style.display = 'none';
+
+          const body = new URLSearchParams();
+          body.append('csrf_token', <?= json_encode(csrf_token()) ?>);
+          body.append('credential', response.credential || '');
+
+          const roleEl = document.getElementById('role');
+          if (roleEl) body.append('role', roleEl.value);
+
+          try {
+            const res = await fetch('google_auth.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: body.toString()
+            });
+            const data = await res.json();
+            if (data.ok) {
+              window.location.href = data.redirect || 'dashboard.php';
+            } else {
+              errBox.textContent = data.error || 'Google sign-up failed.';
+              errBox.style.display = 'block';
+            }
+          } catch (e) {
+            errBox.textContent = 'Network error during Google sign-up.';
+            errBox.style.display = 'block';
+          }
+        }
+      </script>
+    <?php endif; ?>
 
     <p class="sm" style="text-align:center;margin-top:16px">Already registered? <a href="login.php">Log in</a></p>
   </div>
