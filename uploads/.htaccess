@@ -1,1 +1,9 @@
 
+# Prevent uploaded files from ever being executed as PHP scripts
+RemoveHandler .php .phtml .php3 .php5 .phar
+
+<FilesMatch "\.(php|phtml|phar)$">
+  Require all denied
+</FilesMatch>
+
+Options -Indexes
