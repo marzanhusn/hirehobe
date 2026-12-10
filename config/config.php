@@ -15,6 +15,7 @@ define('DB_PORT', env_value('DB_PORT', '3306'));
 define('DB_NAME', env_value('DB_NAME', 'hirehobe'));
 define('DB_USER', env_value('DB_USER', 'root'));
 define('DB_PASS', env_value('DB_PASS', ''));
+define('GOOGLE_CLIENT_ID', env_value('GOOGLE_CLIENT_ID', '73489199026-mge4c3a8vh7ukccsnv3dp40co10flmkn.apps.googleusercontent.com'));
 
 const BASE_URL          = '/hirehobe';
 const UPLOAD_DIR        = __DIR__ . '/../uploads/';
