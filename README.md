@@ -47,17 +47,19 @@ Built as a final-year / course web-app project with **plain PHP (OOP) + MySQL + 
 ---
 
 ## Folder structure
+
+```text
 hirehobe/
-├── config/config.php          # DB credentials, Google Client ID + constants
-├── classes/                   # OOP models (Auth, Service, Booking, Review, …)
-├── includes/                  # header, footer, security & helpers
-├── api/                       # JSON endpoints used by Fetch
-├── assets/css + js            # styles & client-side interactions
-├── uploads/                   # avatars & certifications (.htaccess protected)
-├── sql/schema.sql             # full schema + seed data
-├── index.php, login.php, …    # pages (including google_auth.php)
-├── README.md, AI_LOG.md
----
+├── config/config.php              # DB credentials, Google Client ID + constants
+├── classes/                       # OOP models (Auth, Service, Booking, Review, …)
+├── includes/                      # header, footer, security & helpers
+├── api/                           # JSON endpoints used by Fetch
+├── assets/css + js                # styles & client-side interactions
+├── uploads/                       # avatars & certifications (.htaccess protected)
+├── sql/schema.sql                 # full schema + seed data
+├── index.php, login.php,          # root pages & Google OAuth handler
+│   register.php, google_auth.php
+└── README.md, AI_LOG.md
 
 ## Quick setup (XAMPP)
 
