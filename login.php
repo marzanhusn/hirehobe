@@ -67,8 +67,8 @@ require_once __DIR__ . '/includes/header.php';
 
     <p class="sm" style="text-align:center;margin-top:16px">New here? <a href="register.php">Create an account</a></p>
     <p class="muted sm" style="text-align:center;margin-top:8px">
-      Demo accounts (password: <code>Password123!</code>):<br>
-      <code>marzan@hirehobe.local</code> &middot; <code>rafiq@hirehobe.local</code> &middot; <code>admin@hirehobe.local</code>
+      Demo accounts (password: <code>password</code>):<br>
+      <code>admin@hirehobe.test</code> &middot; <code>rafiq@hirehobe.test</code> &middot; <code>sara@hirehobe.test</code>
     </p>
   </div>
 </div>
