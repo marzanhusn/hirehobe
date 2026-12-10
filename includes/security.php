@@ -2,10 +2,12 @@
 declare(strict_types=1);
 
 if (session_status() === PHP_SESSION_NONE) {
+    $https = !empty($_SERVER['HTTPS']) || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    ini_set('session.use_strict_mode', '1');
     session_set_cookie_params([
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure' => !empty($_SERVER['HTTPS']),
+        'secure'   => $https,
     ]);
     session_start();
 }
@@ -17,23 +19,25 @@ function e(?string $value): string
 
 function redirect(string $path): void
 {
-    header('Location: ' . BASE_URL . '/' . ltrim($path, '/'));
+    header('Location: ' . ltrim($path, '/'));
     exit;
 }
 
-function flash(string $type, string $message): void
+function set_flash(string $message, string $type = 'info'): void
 {
-    $_SESSION['flash'] = [$type, $message];
+    $_SESSION['flash'] = ['type' => $type, 'msg' => $message];
+}
+
+function get_flash(): ?array
+{
+    $f = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    return is_array($f) ? $f : null;
 }
 
 function post(string $key): string
 {
     return trim((string) ($_POST[$key] ?? ''));
-}
-
-function old(string $key, string $default = ''): string
-{
-    return e((string) ($_POST[$key] ?? $default));
 }
 
 function json_response(array $data, int $status = 200): void
@@ -42,6 +46,23 @@ function json_response(array $data, int $status = 200): void
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($data);
     exit;
+}
+
+function current_user(): ?array
+{
+    $u = $_SESSION['user'] ?? null;
+    return is_array($u) ? $u : null;
+}
+
+function require_login(): array
+{
+    $u = current_user();
+    if ($u === null) {
+        set_flash('Please log in to continue.', 'danger');
+        header('Location: login.php');
+        exit;
+    }
+    return $u;
 }
 
 function csrf_token(): string
@@ -61,39 +82,51 @@ function verify_csrf(bool $json = false): void
         return;
     }
     if ($json) {
-        json_response(['ok' => false, 'message' => 'Security token expired. Refresh the page.'], 419);
+        json_response(['ok' => false, 'error' => 'Security token expired. Refresh the page.'], 419);
     }
     http_response_code(419);
     exit('Invalid or missing security token. Go back, refresh and try again.');
 }
 
-function save_upload(array $file, string $folder, array $allowed): string
+function verify_csrf_json(): void
 {
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-        throw new RuntimeException('Please choose a file to upload.');
+    verify_csrf(true);
+}
+
+function store_uploaded_file(array $file, array $allowed, string $dir, string $urlBase, string $prefix = 'file'): array
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
+        return ['ok' => false, 'error' => 'Please choose a file to upload.'];
     }
-    if ($file['size'] > MAX_UPLOAD) {
-        throw new RuntimeException('The file must be 2 MB or smaller.');
+    if ((int) $file['size'] > MAX_UPLOAD) {
+        return ['ok' => false, 'error' => 'The file must be 2 MB or smaller.'];
     }
-    // The browser-supplied type and file name can be faked, so read the real type from the file content.
-    $mime = finfo_file(finfo_open(FILEINFO_MIME_TYPE), $file['tmp_name']);
-    if (!isset($allowed[$mime])) {
-        throw new RuntimeException('Unsupported file type.');
+
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime  = $finfo ? finfo_file($finfo, $file['tmp_name']) : false;
+    if ($finfo) {
+        finfo_close($finfo);
     }
-    $name = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
-    if (!move_uploaded_file($file['tmp_name'], UPLOAD_DIR . $folder . '/' . $name)) {
-        throw new RuntimeException('Could not save the file.');
+    if ($mime === false || !isset($allowed[$mime])) {
+        return ['ok' => false, 'error' => 'Unsupported file type.'];
     }
-    return $name;
+
+    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+        return ['ok' => false, 'error' => 'Upload folder is not writable.'];
+    }
+
+    $safePrefix = preg_replace('/[^a-z0-9_]/i', '', $prefix);
+    $name = ($safePrefix !== '' ? $safePrefix . '_' : '') . bin2hex(random_bytes(12)) . '.' . $allowed[$mime];
+
+    if (!move_uploaded_file($file['tmp_name'], rtrim($dir, '/') . '/' . $name)) {
+        return ['ok' => false, 'error' => 'Could not save the file (check folder permissions).'];
+    }
+
+    return ['ok' => true, 'path' => rtrim($urlBase, '/') . '/' . $name];
 }
 
 function rating_stars(float $rating): string
 {
     $full = (int) round($rating);
     return str_repeat('★', $full) . str_repeat('☆', 5 - $full);
-}
-
-function initial(string $name): string
-{
-    return e(strtoupper(mb_substr(trim($name), 0, 1)));
 }
