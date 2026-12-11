@@ -5,7 +5,7 @@
 ### Neighbours helping neighbours
 
 A local help platform where **Helpers** list services, **Seekers** book time slots,
-and anyone can post an **Urgent Hire** request when help is needed right now.
+and anyone can post an **Urgent Hire** request whenever help is needed.
 
 ![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-7%20tables-4479A1?logo=mysql&logoColor=white)
