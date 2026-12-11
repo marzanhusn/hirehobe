@@ -1,115 +1,174 @@
-# HireHobe – Community Help Platform
+[README.md](https://github.com/user-attachments/files/36214682/README.md)<div align="center">
 
-**HireHobe** is a local service marketplace where:
+# HireHobe
 
-- **Helpers** list skills (plumbing, tutoring, electrical, etc.)
-- **Seekers** search, filter, and book time slots
-- Anyone can post an **Urgent Hire** request when they need immediate assistance
+### Neighbours helping neighbours
 
-It solves a common neighborhood challenge: finding trusted, nearby help quickly without calling random numbers or waiting days for a platform response.
+A local help platform where **Helpers** list services, **Seekers** book time slots,
+and anyone can post an **Urgent Hire** request when help is needed right now.
 
-Built as a final-year / course web application project using **plain PHP (OOP) + MySQL + Bootstrap 5 + Fetch API + Google Identity Services**.
+![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-7%20tables-4479A1?logo=mysql&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-Fetch%20API-F7DF1E?logo=javascript&logoColor=black)
+![Chart.js](https://img.shields.io/badge/Chart.js-analytics-FF6384?logo=chartdotjs&logoColor=white)
+![Google](https://img.shields.io/badge/Google-Sign--In-4285F4?logo=google&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
 
----
+**[Live demo](https://marzanhusn.freedev.app/hirehobe/login.php)** &nbsp;·&nbsp; **[Quick start](#-quick-start)** &nbsp;·&nbsp; **[Features](#-features)** &nbsp;·&nbsp; **[How it works](#-how-it-works)**
 
-## Course Checklist & Implementation Status
-
-| Requirement | Status |
-|-------------|--------|
-| Signup / Login / Logout (hashed passwords + Google Sign-In) | Implemented |
-| Profile management (edit info + change password) | Implemented |
-| Protected pages (`require_login`) | Implemented |
-| Role-based access control (`seeker` / `helper` / `admin`) | Implemented |
-| Full CRUD on core entities (services, bookings, urgent requests) | Implemented |
-| Search and category/location filtering | Implemented |
-| Pagination | Implemented |
-| Fetch (AJAX) actions with loading states (status toggles, booked slots, Google auth) | Implemented |
-| File uploads with MIME type and size validation (avatars, certifications) | Implemented |
-| CSRF protection tokens and login attempt rate limiting | Implemented |
-| Graceful error handling (custom error handlers, no raw stack traces) | Implemented |
-| Custom 404 error page | Implemented |
-| Responsive layout (Bootstrap 5) | Implemented |
-| Client-side form validation | Implemented |
-| Business logic enforcement (concurrent double-booking prevention) | Implemented |
-| Admin dashboard with summary metrics and visual charts | Implemented |
-| Dark-mode ready CSS hooks | Partial (extensible theme variables) |
+</div>
 
 ---
 
-## Tech Stack
+## The problem
 
-- **Backend:** PHP 8+ (strict types, OOP classes, PDO prepared statements)
-- **Database:** MySQL (7 normalized tables)
-- **Authentication:** Session-based email/password (`password_hash`) + Google Identity Services (`google_auth.php`)
-- **Frontend:** HTML5, Bootstrap 5, Chart.js (admin analytics), vanilla JavaScript (Fetch API)
-- **Architecture:** Framework-free modular structure for clarity and maintainability
+Finding a trusted plumber, electrician or tutor usually means asking around. Local workers cannot reach nearby customers without paying for ads. When something breaks urgently, people lose time calling unknown numbers.
 
----
+HireHobe puts both sides in one safe, organised place: a **services marketplace** for everyday help and an **Urgent Hire board** for emergencies.
 
-## Folder Structure
+## Features
+
+| For Seekers | For Helpers | For Admins |
+|---|---|---|
+| Live search by keyword, category, availability | Post, edit, delete services in 8 categories | Dashboard with Chart.js charts |
+| Book fixed daily time slots | Upload a skill certificate (JPG, PNG, PDF) | Totals for users, services, bookings |
+| See taken slots before booking | Switch **Available / Busy** instantly | Remove inappropriate services and requests |
+| Cancel pending bookings | Confirm, decline or complete bookings | Manage any booking |
+| Rate helpers after a completed job | See earnings on the dashboard | Moderate urgent requests |
+| Post **Urgent Hire** requests | Send quotes on urgent requests | |
+
+**Also included:** Google Sign-In and Sign-Up, profile photo upload, password change, pagination, light and dark theme, responsive layout, custom 404 page.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | PHP 8+ with `strict_types`, object-oriented classes, PDO prepared statements |
+| Database | MySQL / MariaDB, 7 tables with foreign keys |
+| Frontend | HTML5, custom responsive CSS (design tokens, light/dark), vanilla JavaScript |
+| Async | Fetch API (live search, slot check, status toggle, urgent offers) |
+| Charts | Chart.js |
+| Auth | Sessions, `password_hash()`, Google Identity Services |
+| Hosting | InfinityFree (live), XAMPP (local) |
+
+## How it works
+
+```mermaid
+flowchart LR
+    U[Browser] -->|page request| P[PHP pages]
+    U -->|Fetch / Ajax| A[api/ JSON endpoints]
+    P --> C[classes: Auth, Service, Booking, Review, UrgentHire]
+    A --> C
+    C --> D[(MySQL)]
+    P --> S[includes/security.php<br/>CSRF, sessions, uploads]
+```
+
+### Booking without double-booking
+
+```mermaid
+sequenceDiagram
+    participant S as Seeker
+    participant B as Booking::create()
+    participant DB as MySQL
+    S->>B: Book service, date, slot
+    B->>DB: BEGIN transaction
+    B->>DB: Lock helper and seeker rows (FOR UPDATE)
+    B->>DB: Slot free? Helper free? Seeker free?
+    alt any clash
+        B-->>S: Friendly error, nothing saved
+    else all clear
+        B->>DB: INSERT booking (pending)
+        B->>DB: COMMIT
+        B-->>S: Booking created
+    end
+```
+
+Two people pressing **Book** at the same second are handled one after the other, so a slot can never be sold twice. Cancelled bookings stay in the history.
+
+## Database
+
+```mermaid
+erDiagram
+    users ||--o{ services : offers
+    users ||--o{ bookings : makes
+    services ||--o{ bookings : receives
+    bookings ||--o| reviews : "rated by"
+    users ||--o{ urgent_requests : posts
+    urgent_requests ||--o{ urgent_replies : receives
+    users ||--o{ urgent_replies : writes
+```
+
+`login_attempts` stores failed logins for rate limiting.
+
+## Security
+
+| Protection | How |
+|---|---|
+| Passwords | `password_hash()` / `password_verify()` |
+| SQL injection | PDO prepared statements everywhere |
+| XSS | All output escaped with `e()` (`htmlspecialchars`) |
+| CSRF | Hidden token in every form and `X-CSRF-Token` header for Ajax |
+| Brute force | 5 failed logins within 15 minutes lock that email/IP |
+| Uploads | 2 MB limit, real MIME check with `finfo`, random file names, PHP blocked in `uploads/` |
+| Sessions | HttpOnly, SameSite=Lax, Secure on HTTPS, id regenerated at login |
+| Google Sign-In | Server checks audience, issuer, expiry and verified email |
+| Roles | Seeker, Helper, Admin checked on every protected page and action |
+
+## Quick start
+
+**XAMPP (Windows)**
+
+1. Copy the folder to `C:\xampp\htdocs\hirehobe`.
+2. Start **Apache** and **MySQL** in XAMPP.
+3. Open phpMyAdmin → **Import** → choose `sql/schema.sql` → **Go**.
+4. Open `config/config.php` and check `DB_*` values and `GOOGLE_CLIENT_ID` (optional).
+5. Make `uploads/avatars` and `uploads/certifications` writable.
+6. Visit **http://localhost/hirehobe/**.
+
+No Apache? Run `php -S localhost:8000` inside the project folder.
+
+**Free hosting (InfinityFree)**: upload the files to `htdocs`, import `sql/schema.sql` into the database from your control panel (delete the `CREATE DATABASE` and `USE` lines first), then put the host's database values in `config/config.php`.
+
+> GitHub only stores the code. It cannot run PHP, so the app runs on localhost or on a PHP host.
+
+### Demo accounts
+
+Password for all: `password` (change them on any public site).
+
+| Email | Role |
+|---|---|
+| `admin@hirehobe.test` | Admin |
+| `rafiq@hirehobe.test` | Helper (plumber) |
+| `nadia@hirehobe.test` | Helper (tutor) |
+| `sara@hirehobe.test` | Seeker |
+
+## Project structure
 
 ```text
 hirehobe/
-├── config/config.php              # DB credentials, Google Client ID, and constants
-├── classes/                       # OOP models (Auth, Service, Booking, Review, etc.)
-├── includes/                      # Shared header, footer, security, and helpers
-├── api/                           # JSON endpoints consumed by Fetch API
-├── assets/                        # Custom CSS and client-side JavaScript
-├── uploads/                       # Avatars and certifications (.htaccess protected)
-├── sql/schema.sql                 # Full database schema and seed data
-├── index.php, login.php,          # Root pages and Google OAuth handler
-│   register.php, google_auth.php
-└── README.md, AI_LOG.md
+├── index.php  login.php  register.php  logout.php  google_auth.php
+├── dashboard.php  profile.php  404.php
+├── service_detail.php  service_form.php  urgent_hire.php
+├── config/config.php          settings, constants, autoloader
+├── classes/                   Database, Auth, User, Service, Booking, Review, UrgentHire
+├── includes/                  header, footer, security helpers, service grid
+├── api/                       JSON endpoints (search, booked slots, status toggle, urgent reply)
+├── assets/                    css/style.css, js/app.js
+├── sql/schema.sql             tables + demo data
+├── uploads/                   avatars and certifications (script execution blocked)
+└── README.md  AI_LOG.md  setup.md
 ```
 
----
 
-## Quick Setup (XAMPP)
+## AI usage
 
-1. Copy the `hirehobe` folder into `C:\xampp\htdocs\`.
-2. Create a MySQL database named `hirehobe` and import `sql/schema.sql` (phpMyAdmin → Import).
-3. Open `config/config.php` and verify `DB_NAME`, `BASE_URL` (default `/hirehobe`), and `GOOGLE_CLIENT_ID` if needed.
-4. Ensure `uploads/avatars` and `uploads/certifications` have write permissions.
-5. Open `http://localhost/hirehobe/` in your browser.
+AI assistance is documented honestly in [`AI_LOG.md`](AI_LOG.md).
 
-### Demo Accounts (Password for all: `password`)
+## Author
 
-| Email | Role |
-|-------|------|
-| admin@hirehobe.test | Admin |
-| rafiq@hirehobe.test | Helper (Plumber) |
-| nadia@hirehobe.test | Helper (Tutor) |
-| sara@hirehobe.test  | Seeker |
-
-### Google Sign-In / Sign-Up (Optional)
-
-- Available on both `login.php` and `register.php` via Google Identity Services (`google_auth.php`).
-- Uses `GOOGLE_CLIENT_ID` configured in `config/config.php` (no client secret is stored in the repository).
-- New Google users automatically inherit the role selected on `register.php` (`seeker` or `helper`), while standard email/password authentication works completely offline.
-
----
-
-## Key Design Decisions
-
-1. **Double-Booking Prevention** – Uses database transactions with `SELECT ... FOR UPDATE` row locking alongside three validation checks (service slot, helper availability, and seeker schedule).
-2. **Verified Reviews** – Reviews are restricted to completed bookings to prevent unverified ratings.
-3. **Brute-Force Protection** – Five failed login attempts within 15 minutes temporarily lock authentication for that email/IP.
-4. **Strict Upload Validation** – Verifies actual file MIME types via `finfo` rather than relying solely on browser headers, paired with `.htaccess` script execution restrictions in `uploads/`.
-5. **Server-Side Google Token Verification** – `google_auth.php` validates CSRF tokens, token audience (`aud`), and verified email status before creating or linking a user account.
-
----
-
-## Security & Advanced Features
-
-- Google Sign-In and Sign-Up integration (Google Identity Services)
-- File upload sanitization (real MIME inspection, file size caps, randomized filenames, `.htaccess` execution block)
-- Admin analytics dashboard with summary metrics and Chart.js visualizations
-- CSRF protection across all HTML forms and JSON API endpoints
-- Login attempt rate limiting
-- Multi-role authorization (`seeker`, `helper`, `admin`)
-
----
+**Marzan Husain** · SWE 7th batch · Metropolitan University, Sylhet  
+Course project for **SWE-322 Web Programming Practice Lab**.
 
 ## License
 
-MIT – Free for educational and portfolio use.
+MIT, free for educational and portfolio use.
